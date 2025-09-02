@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto Scanner - ZAIN.NET</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #121212; color: #eee; }
+    h1 { text-align: center; }
+    .form-container { display: flex; justify-content: center; gap: 10px; margin: 20px; flex-wrap: wrap; }
+    input, select, button { padding: 8px; border-radius: 5px; border: none; }
+    table { width: 95%; margin: auto; border-collapse: collapse; background: #1e1e1e; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+    th { background: #333; }
+    tr:hover { background: #2a2a2a; }
+    .btn-tv { background: green; color: white; padding: 4px 8px; border-radius: 5px; text-decoration: none; }
+    .footer { text-align: center; margin-top: 20px; padding: 10px; border-top: 1px solid #333; font-size: 14px; }
+    .footer a { color: #0f0; text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>📊 Crypto Scanner</h1>
+  <div class="form-container">
+    <label>Timeframe:
+      <select id="timeframe">
+        <option value="15m">15m</option>
+        <option value="1h">1h</option>
+        <option value="4h">4h</option>
+        <option value="1d">1D</option>
+      </select>
+    </label>
+    <label>Top N:
+      <input type="number" id="topN" value="50" min="1" max="300">
+    </label>
+    <label>Modal (USDT):
+      <input type="number" id="modal" value="1000">
+    </label>
+    <label>Risk (%):
+      <input type="number" id="risk" value="1">
+    </label>
+    <label>Reward (%):
+      <input type="number" id="reward" value="3">
+    </label>
+    <label>Refresh (detik):
+      <input type="number" id="refresh" value="300">
+    </label>
+    <button onclick="startScan()">Mulai Scan</button>
+  </div>
+
+  <table id="scannerTable">
+    <thead>
+      <tr>
+        <th>Coin</th>
+        <th>Sinyal</th>
+        <th>Skor</th>
+        <th>TradingView</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="footer">
+    CREATE BY ZAIN.NET | <a href="https://wa.me/6285231176597" target="_blank">WA 085231176597</a>
+  </div>
+
+<script>
+let lastTop3 = [];
+
+// Dummy data generator (simulasi API Binance)
+function getDummyData() {
+  const coins = ["BTCUSDT","ETHUSDT","XRPUSDT","BNBUSDT","ADAUSDT"];
+  return coins.map(c => {
+    return {
+      coin: c,
+      signal: Math.random() > 0.5 ? "LONG" : "SHORT",
+      score: (Math.random()*5).toFixed(2),
+      detail: "Signal ini terbentuk karena adanya kombinasi indikator teknikal seperti Fibonacci retracement, golden cross, serta volume yang mendukung arah pasar. Kondisi pasar memperlihatkan momentum yang kuat sehingga memunculkan peluang trading dengan manajemen risiko yang terukur."
+    };
+  }).sort((a,b) => b.score - a.score);
+}
+
+function startScan(){
+  scan();
+  let interval = parseInt(document.getElementById("refresh").value)*1000;
+  if(interval > 0){
+    setInterval(scan, interval);
+  }
+}
+
+function scan(){
+  let data = getDummyData();
+  let tbody = document.querySelector("#scannerTable tbody");
+  tbody.innerHTML = "";
+  data.forEach(d => {
+    let tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${d.coin}</td>
+      <td>${d.signal}</td>
+      <td>${d.score}</td>
+      <td><a class="btn-tv" href="https://www.tradingview.com/chart/?symbol=BINANCE:${d.coin}" target="_blank">Chart</a></td>
+      <td><button onclick='alert("TP1: RR 1:2, TP2 & TP3 sesuai resistance, SL dihitung otomatis.\n\nAlasan: ${d.detail}")'>Detail</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  handleNotification(data);
+}
+
+function handleNotification(data){
+  let top3 = data.slice(0,3).map(d => d.coin+d.signal);
+  if(JSON.stringify(top3)!==JSON.stringify(lastTop3)){
+    lastTop3 = top3;
+    notifyAndSpeak(data.slice(0,3));
+  }
+}
+
+function notifyAndSpeak(top3){
+  let msg = top3.map((d,i)=>`${i+1}. ${d.coin} ${d.signal} (skor ${d.score})`).join(" | ");
+  
+  // Desktop notification
+  if(Notification.permission === "granted"){
+    new Notification("Top 3 Signal Terkuat",{ body: msg });
+  } else {
+    Notification.requestPermission();
+  }
+
+  // Suara
+  let speechText = top3.map(d => `${d.coin} saat ini posisi kuat untuk ${d.signal}`).join(". ");
+  const utterance = new SpeechSynthesisUtterance(speechText);
+  utterance.lang = "id-ID";
+  speechSynthesis.speak(utterance);
+
+  // Bunyi ding
+  let audio = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+  audio.play();
+}
+</script>
+</body>
+</html>
